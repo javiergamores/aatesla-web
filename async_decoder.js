@@ -607,7 +607,7 @@ function handleVideoMessage(dat){
             self.postMessage({
                 connectionProgress: {
                     step: 3,
-                    message: '3/3 - First frame received!'
+                    message: '3/3 — Primer frame recibido'
                 }
             });
             self.postMessage({videoFrameReceived: true});
@@ -853,7 +853,7 @@ function startSocket() {
         self.postMessage({
             connectionProgress: {
                 step: 2,
-                message: '2/3 - Socket connected, waiting for stream...'
+                message: '2/3 — Enlace listo, esperando vídeo…'
             }
         });
 

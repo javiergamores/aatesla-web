@@ -99,7 +99,7 @@ async function checkServerReachability() {
 function waitForConnection() {
     return new Promise((resolve) => {
         console.log('Waiting for internet connection...');
-        showErrorOverlay("No internet connection. Waiting to reconnect...");
+        showErrorOverlay("Sin conexión a internet. Esperando reconexión…");
 
         let checkInterval;
         let isChecking = false;
@@ -122,7 +122,7 @@ function waitForConnection() {
                         clearInterval(checkInterval);
                     }
                     window.removeEventListener('online', checkConnection);
-                    showErrorOverlay("Connection restored. Reloading...");
+                    showErrorOverlay("Conexión restaurada. Recargando…");
                     resolve();
                 }
             }
@@ -344,7 +344,7 @@ async function checkPhone() {
     console.log('Starting server discovery...');
 
     // Step 1/3: Server Discovery
-    updateConnectionProgress(1, '1/3 - Discovering server...');
+    updateConnectionProgress(1, '1/3 — Buscando servidor…');
 
     controller = new AbortController();
 
@@ -371,7 +371,7 @@ async function checkPhone() {
                 console.log(`Server found on port ${result.port}, processing response...`);
 
                 // Update progress: Server found, moving to next step
-                updateConnectionProgress(1, '1/3 - Server found!');
+                updateConnectionProgress(1, '1/3 — Servidor encontrado');
 
                 postWorkerMessages(json);
                 return; // Succès, arrêter la recherche
@@ -518,18 +518,6 @@ function postWorkerMessages(json) {
 
     if (json.hasOwnProperty("buildversion")) {
         appVersion = parseInt(json.buildversion);
-        if (latestVersion > parseInt(json.buildversion)) {
-            if (parseInt(localStorage.getItem("showupdate")) !== latestVersion) {
-                alert("There is a new version in playstore, please update your app.");
-                localStorage.setItem("showupdate", latestVersion);
-            }
-        }
-    }
-
-    // Build 65+ re-sends the H.264 codec config on reconnect; older APKs leave the decoder black after a Wi-Fi drop.
-    if (appVersion < 66) {
-        alert("You need to run TeslaAA Bridge 2.6.0 (build 66) or newer to use this page. Your current build is " + appVersion + ", please update.\n\nIf the problem persists, contact me at seb.duboc.dev @ gmail.com");
-        //return;
     }
 
     const forceBroadway = findGetParameter("broadway") === "1";
@@ -565,14 +553,14 @@ function postWorkerMessages(json) {
         console.log("Showing waiting message");
         waitingMessageElement.style.display = "flex";
         // Step 2/3: Socket connection will be handled by worker
-        updateConnectionProgress(2, '2/3 - Connecting to stream...');
+        updateConnectionProgress(2, '2/3 — Conectando al stream…');
     } else {
         console.error("waitingMessageElement is null, trying to get it again");
         waitingMessageElement = document.getElementById('waiting-message');
         if (waitingMessageElement) {
             console.log("Got waitingMessageElement, showing it");
             waitingMessageElement.style.display = "flex";
-            updateConnectionProgress(2, '2/3 - Connecting to stream...');
+            updateConnectionProgress(2, '2/3 — Conectando al stream…');
         } else {
             console.error("waitingMessageElement still not found");
         }
@@ -593,7 +581,7 @@ function postWorkerMessages(json) {
             }
 
             // 🚨 Afficher l'overlay d'erreur permanent
-            showErrorOverlay("Server disconnected. Checking connection...");
+            showErrorOverlay("Servidor desconectado. Comprobando conexión…");
 
             setTimeout(() => {
                 reloadWhenOnline('Server shutdown');
@@ -642,7 +630,7 @@ function postWorkerMessages(json) {
                 // again (hidden by videoFrameReceived). No timed auto-hide:
                 // reconnection backoff can outlast any fixed delay, so hiding on
                 // a timer flickers the overlay and masks a still-down connection.
-                showErrorOverlay("Connection lost: " + e.data.reason + ". Reconnecting...");
+                showErrorOverlay("Conexión perdida: " + e.data.reason + ". Reconectando…");
             }
 
             return;
@@ -690,7 +678,7 @@ function postWorkerMessages(json) {
             hideErrorOverlay();
 
             // Update to step 3/3 - Stream ready
-            updateConnectionProgress(3, '3/3 - Stream ready!');
+            updateConnectionProgress(3, '3/3 — ¡Listo!');
 
             // Hide the waiting message after a short delay to show completion
             setTimeout(() => {

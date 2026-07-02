@@ -31,6 +31,7 @@ let pendingFrames = [],
     connectTimeout = null, // Watchdog handle for a WebSocket stuck in CONNECTING
     isServerShuttingDown = false, // 🚨 Flag pour indiquer que le serveur s'arrête
     firstVideoFrameReceived = false; // Flag to track first video frame
+let bridgeHost = 'aatesla.top';
 
 const texturePool = [];
 
@@ -648,7 +649,7 @@ async function rediscoverPort() {
         try {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
-            const url = `https://aatesla.top:${discoveryPort}/getsocketport?w=${width}&h=${height}&webcodec=true&reconnect=true`;
+            const url = `https://${bridgeHost}:${discoveryPort}/getsocketport?w=${width}&h=${height}&webcodec=true&reconnect=true`;
             const response = await fetch(url, {method: 'get', signal: controller.signal});
             clearTimeout(timeout);
             if (!response.ok) {
@@ -798,7 +799,7 @@ function startSocket() {
     isReconnecting = false;
     forceReconnectPending = false;
 
-    socket = new WebSocket(`wss://aatesla.top:${port}`);
+    socket = new WebSocket(`wss://${bridgeHost}:${port}`);
     socket.sendObject = (obj) => {
         try {
             socket.send(JSON.stringify(obj));
@@ -1104,6 +1105,7 @@ function messageHandler(message) {
 self.addEventListener('message', async (message) => {
     if (message.data.action === 'INIT') {
         port = message.data.port;
+        bridgeHost = message.data.bridgeHost || 'aatesla.top';
         appVersion=parseInt(message.data.appVersion);
 
 

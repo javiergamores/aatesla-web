@@ -24,6 +24,8 @@ const demuxDecodeWorker = new Worker("./async_decoder.js" + ASSET_VERSION),
     supportedWebCodec = true, //ToDo consider if older browser should be supported or not, ones without WebCodec, since Tesla does support this might not be needed.
     DEFAULT_HTTPS_PORT = 8081,
     MAX_PORT_RETRIES = 5;
+const BRIDGE_HOST = window.TESLAA_BRIDGE_HOST || 'aatesla.top';
+const APP_HOST = window.TESLAA_APP_HOST || 'app.aatesla.top';
 
 let zoom = Math.max(1, window.innerHeight / 1080),
     appVersion = 0,
@@ -79,7 +81,7 @@ async function checkServerReachability() {
         const timeoutId = setTimeout(() => controller.abort(), 3000);
 
         // Essayer de ping le serveur principal
-        const response = await fetch(`https://app.aatesla.top`, {
+        const response = await fetch(`https://${APP_HOST}`, {
             method: 'HEAD',
             signal: controller.signal
         });
@@ -305,7 +307,7 @@ function abortFetching() {
  * @returns {Promise} Promise qui se résout avec les données ou se rejette
  */
 async function tryPort(port, controller) {
-    const urlToFetch = `https://aatesla.top:${port}/getsocketport?w=${window.innerWidth}&h=${window.innerHeight}&webcodec=${supportedWebCodec}`;
+    const urlToFetch = `https://${BRIDGE_HOST}:${port}/getsocketport?w=${window.innerWidth}&h=${window.innerHeight}&webcodec=${supportedWebCodec}`;
     
     console.log(`Trying port ${port}...`);
     
@@ -534,7 +536,7 @@ function postWorkerMessages(json) {
     
     // Initialiser le worker avec le canvas offscreen
     demuxDecodeWorker.postMessage(
-        {canvas: offscreen, port: port, action: 'INIT', appVersion: appVersion, broadway: forceBroadway, width: width, height: height}, 
+        {canvas: offscreen, port: port, bridgeHost: BRIDGE_HOST, action: 'INIT', appVersion: appVersion, broadway: forceBroadway, width: width, height: height},
         [offscreen]
     );
 
@@ -1071,7 +1073,7 @@ let ttsPCMSocket;
 function startAudio(){
     // Note: port est maintenant le port HTTPS découvert dynamiquement
     // Les ports audio restent relatifs à ce port de base
-    mediaPCMSocket = new WebSocket(`wss://aatesla.top:${port+1}`);
+    mediaPCMSocket = new WebSocket(`wss://${BRIDGE_HOST}:${port+1}`);
     mediaPCMSocket.binaryType = "arraybuffer";
     mediaPCMSocket.addEventListener('open', () => {
         mediaPCMSocket.binaryType = "arraybuffer";
@@ -1083,7 +1085,7 @@ function startAudio(){
         mediaPCM.feed(data);
     });
 
-    ttsPCMSocket = new WebSocket(`wss://aatesla.top:${port+2}`);
+    ttsPCMSocket = new WebSocket(`wss://${BRIDGE_HOST}:${port+2}`);
     ttsPCMSocket.binaryType = "arraybuffer";
     ttsPCMSocket.addEventListener('open', () => {
         ttsPCMSocket.binaryType = "arraybuffer";

@@ -306,10 +306,24 @@ function abortFetching() {
  * @param {AbortController} controller - Le contrôleur d'abandon
  * @returns {Promise} Promise qui se résout avec les données ou se rejette
  */
+function discoveryLog(msg) {
+    const text = String(msg);
+    console.log(text);
+    // appendDebugLog is declared later in this file (function hoisting).
+    try {
+        appendDebugLog({ ts: Date.now(), msg: text });
+    } catch (e) { /* ignore if debug helpers not ready */ }
+}
+
+function shortErr(error) {
+    const raw = (error && error.message) ? error.message : String(error || 'unknown');
+    return raw.length > 120 ? (raw.slice(0, 117) + '...') : raw;
+}
+
 async function tryPort(port, controller) {
     const urlToFetch = `https://${BRIDGE_HOST}:${port}/getsocketport?w=${window.innerWidth}&h=${window.innerHeight}&webcodec=${supportedWebCodec}`;
     
-    console.log(`Trying port ${port}...`);
+    discoveryLog(`Trying ${BRIDGE_HOST}:${port}/getsocketport`);
     
     return new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
@@ -326,7 +340,7 @@ async function tryPort(port, controller) {
             })
             .then(data => {
                 if (isJson(data)) {
-                    console.log(`Successfully connected to port ${port}`);
+                    discoveryLog(`OK ${BRIDGE_HOST}:${port} (JSON)`);
                     resolve({data, port});
                 } else {
                     reject(new Error(`Invalid response from port ${port}`));
@@ -343,7 +357,7 @@ async function tryPort(port, controller) {
  * Teste plusieurs ports successivement jusqu'à trouver un serveur
  */
 async function checkPhone() {
-    console.log('Starting server discovery...');
+    discoveryLog(`Discovery start → host=${BRIDGE_HOST} ports ${DEFAULT_HTTPS_PORT}-${DEFAULT_HTTPS_PORT + MAX_PORT_RETRIES - 1}`);
 
     // Step 1/3: Server Discovery
     updateConnectionProgress(1, '1/3 — Buscando servidor…');
@@ -360,6 +374,7 @@ async function checkPhone() {
                 
                 // Vérifier si la page est cachée avant de traiter
                 if (document.hidden) {
+                    discoveryLog('Page hidden — pause discovery 2s');
                     setTimeout(() => {
                         checkPhone();
                     }, 2000);
@@ -369,8 +384,7 @@ async function checkPhone() {
                 // Serveur trouvé, traiter la réponse
                 const json = JSON.parse(result.data);
 
-                // Ajouter le port utilisé aux logs pour information
-                console.log(`Server found on port ${result.port}, processing response...`);
+                discoveryLog(`Server found port=${result.port} ws=${json.port || '?'} build=${json.buildversion || '?'}`);
 
                 // Update progress: Server found, moving to next step
                 updateConnectionProgress(1, '1/3 — Servidor encontrado');
@@ -379,7 +393,7 @@ async function checkPhone() {
                 return; // Succès, arrêter la recherche
                 
             } catch (error) {
-                console.log(`Port ${port} failed: ${error.message}`);
+                discoveryLog(`FAIL ${BRIDGE_HOST}:${port} — ${shortErr(error)}`);
                 
                 // Continuer avec le port suivant
                 if (i === MAX_PORT_RETRIES - 1) {
@@ -389,7 +403,7 @@ async function checkPhone() {
             }
         }
     } catch (error) {
-        console.error('Server discovery failed:', error);
+        discoveryLog(`Discovery failed — retry in 5s (${shortErr(error)})`);
         
         // Afficher un message d'erreur à l'utilisateur
         /*if (warningElement) {
@@ -1061,7 +1075,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
-checkPhone();
+// checkPhone() starts after debug log helpers are initialized (see bottom of file)
 
 let audiostart=false;
 let mediaPCM;
@@ -1153,6 +1167,7 @@ function formatTs(ts) {
 
 function appendDebugLog(entry) {
     if (!entry || !entry.msg) return;
+    if (typeof debugLogs === 'undefined' || !Array.isArray(debugLogs)) return;
     const e = { ts: entry.ts || Date.now(), msg: String(entry.msg) };
     debugLogs.push(e);
     persistDebugLogs();
@@ -1297,6 +1312,7 @@ demuxDecodeWorker.addEventListener('message', (e) => {
 // Session marker (separates one drive/session from the next in the saved log),
 // then show the panel if ?debug is present.
 appendDebugLog({ ts: Date.now(), msg: '=== page loaded (' + (debugPanelEnabled ? 'debug panel ON' : 'logging only') + ') ===' });
+appendDebugLog({ ts: Date.now(), msg: 'config host=' + BRIDGE_HOST + ' app=' + APP_HOST });
 if (debugPanelEnabled) {
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', ensureDebugPanel);
@@ -1304,3 +1320,4 @@ if (debugPanelEnabled) {
         ensureDebugPanel();
     }
 }
+checkPhone();
